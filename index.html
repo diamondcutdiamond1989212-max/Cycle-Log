@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7b4fa3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cycle Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Cycle Log</title>
+<style>
+:root{--bg:#faf7fb;--card:#fff;--ink:#2a2230;--muted:#776f7d;--line:#ece6ef;--pri:#7b4fa3;--pri2:#efe6f7;--per:#d9485f;--per2:#fbdde2;--fer:#3aa66a;--fer2:#d6f0df;--ovu:#1f7a4a;--lut2:#e3eafa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 6px;z-index:5;font-weight:800;font-size:22px}
+main{padding:0 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;border:0;background:none;padding:9px 0 7px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:21px;line-height:1}
+nav button.on{color:var(--pri);font-weight:700}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(40,20,60,.07)}
+h3{margin:0 0 8px;font-size:16px}
+.hero .cd{font-size:32px;font-weight:800;margin:2px 0}
+.phase{display:inline-block;padding:4px 11px;border-radius:999px;font-weight:700;font-size:14px;margin:4px 0}
+.phase.pre{background:#f1edf3;color:#5b5361}.phase.period{background:var(--per2);color:#9b2338}
+.phase.fertile{background:var(--fer2);color:#1d6b40}.phase.ovu{background:var(--ovu);color:#fff}
+.phase.luteal{background:var(--lut2);color:#334f8c}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{border:0;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;background:var(--pri);color:#fff;font-family:inherit}
+.btn.ghost{background:var(--pri2);color:var(--pri)}
+.btn.danger{background:#fde8e8;color:#b42318}
+.btn.wide{width:100%;margin:6px 0}
+.btnrow{display:flex;gap:8px;margin:6px 0}.btnrow .btn{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;color:var(--ink);font-family:inherit}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip.r-neg.on{background:#8a8290;border-color:#8a8290}.chip.r-rising.on{background:#e0a030;border-color:#e0a030}
+.chip.r-pos.on{background:var(--fer);border-color:var(--fer)}.chip.r-peak.on{background:var(--ovu);border-color:var(--ovu)}
+.chip.r-unsure.on{background:#aaa;border-color:#aaa}
+.test{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.tests .test:first-child{border-top:0}
+.thumb{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#eee;flex:none}
+.test-body{flex:1;min-width:0}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+input,textarea,select{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:#fff;color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:70px}
+.note{width:100%;margin-top:4px;font-size:16px}
+.x{border:0;background:none;color:#b42318;font-size:13px;padding:4px;font-family:inherit}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-of-type{border-top:0}.kv span:last-child{text-align:right;font-weight:600}
+.tip{background:var(--pri2);color:#4b2c69;font-size:14px}
+.calhead{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.calhead button{border:0;background:var(--pri2);color:var(--pri);border-radius:10px;width:42px;height:36px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.wd{text-align:center;font-size:12px;color:var(--muted)}
+.cell{aspect-ratio:1;border-radius:10px;border:0;background:#f6f2f8;position:relative;font-size:14px;color:var(--ink);padding:0;font-family:inherit}
+.cell.period{background:var(--per);color:#fff}.cell.predPeriod{background:var(--per2)}
+.cell.fertile{background:var(--fer2)}.cell.ovu{background:var(--fer);color:#fff;font-weight:800}
+.cell.today{outline:2px solid var(--pri);outline-offset:-2px}
+.cell .dot{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--pri)}
+.cell .star{position:absolute;top:1px;right:4px;font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.strip{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.strip .lbl{width:78px;flex:none;font-size:12px;color:var(--muted)}.strip .lbl b{display:block;font-size:15px;color:var(--ink)}
+.strip img{flex:1;min-width:0;height:64px;object-fit:cover;border-radius:8px;background:#eee}
+.badge{font-size:11px;padding:3px 7px;border-radius:999px;color:#fff;flex:none;font-weight:700}
+.b-neg{background:#8a8290}.b-rising{background:#e0a030}.b-pos{background:var(--fer)}.b-peak{background:var(--ovu)}.b-unsure{background:#aaa}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);background:#fff;font-weight:800}
+.sheet .top button{border:0;background:var(--pri2);color:var(--pri);border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px;font-family:inherit}
+.sheet .body{flex:1;overflow:auto;padding:0 14px calc(30px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.viewer.open{display:flex}.viewer img{max-width:100%;max-height:78vh;border-radius:8px}.viewer .cap{color:#fff;margin-top:12px;text-align:center;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a2230;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-weight:600}
+.toggle input{width:22px;height:22px}
+.lab{display:block;font-size:13px;color:var(--muted);margin:12px 0 2px;font-weight:600}
+.learn p,.learn li{font-size:14px}.learn ul{padding-left:18px;margin:6px 0}.learn li{margin:4px 0}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+.help{font-size:12px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<header id="title">Today</header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-tab="today" class="on"><span class="i">◉</span>Today</button>
+  <button data-tab="calendar"><span class="i">▦</span>Calendar</button>
+  <button data-tab="strips"><span class="i">▤</span>Strips</button>
+  <button data-tab="more"><span class="i">☰</span>More</button>
+</nav>
+<div class="sheet" id="sheet"><div class="top"><span id="sheetTitle"></span><button id="sheetClose">Done</button></div><div class="body" id="sheetBody"></div></div>
+<div class="viewer" id="viewer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ===== Storage (IndexedDB, on this device only) ===== */
+const DB_NAME = 'cycle-log', DB_VER = 1;
+let db;
+const state = { tests: [], days: {}, meta: { key: 'settings', cycleStarts: [], defaultLen: 28, lastBackup: null } };
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('tests')) d.createObjectStore('tests', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('days')) d.createObjectStore('days', { keyPath: 'date' });
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    let out; const r = fn(t.objectStore(store));
+    if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const getAll = s => tx(s, 'readonly', st => st.getAll());
+const put = (s, v) => tx(s, 'readwrite', st => st.put(v));
+const del = (s, k) => tx(s, 'readwrite', st => st.delete(k));
+const clearStore = s => tx(s, 'readwrite', st => st.clear());
+
+async function loadAll() {
+  state.tests = await getAll('tests');
+  state.days = {}; (await getAll('days')).forEach(d => state.days[d.date] = d);
+  const m = (await getAll('meta')).find(x => x.key === 'settings');
+  if (m) state.meta = Object.assign(state.meta, m);
+}
+const saveMeta = () => put('meta', state.meta);
+const saveTest = t => put('tests', t);
+async function saveDay(date, patch) {
+  const d = Object.assign({ date }, state.days[date] || {}, patch);
+  state.days[date] = d; await put('days', d);
+}
+
+/* ===== Dates (local, no time zone surprises) ===== */
+const pad = n => String(n).padStart(2, '0');
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ymd = s => { const [y, m, d] = s.split('-').map(Number); return [y, m - 1, d]; };
+const pd = s => new Date(...ymd(s));
+const today = () => ds(new Date());
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
+const diff = (a, b) => Math.round((Date.UTC(...ymd(b)) - Date.UTC(...ymd(a))) / 864e5); // b - a
+const fmt = (s, o) => pd(s).toLocaleDateString(undefined, o || { month: 'short', day: 'numeric' });
+const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtTime = hm => { if (!hm) return ''; const [h, m] = hm.split(':').map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/* ===== Cycle math =====
+   Fertile window = 5 days before ovulation + ovulation day (Wilcox, NEJM 1995).
+   Ovulation estimate: day after first positive LH test if logged (ovulation ~24–36 h after surge onset),
+   otherwise ~14 days before the next expected period, using HER average cycle length. */
+const RESULTS = [['neg', 'Negative', 'r-neg'], ['rising', 'Rising', 'r-rising'], ['pos', 'Positive', 'r-pos'], ['peak', 'Peak', 'r-peak'], ['unsure', 'Unsure', 'r-unsure']];
+const RLABEL = Object.fromEntries(RESULTS.map(r => [r[0], r[1]]));
+const isPos = r => r === 'pos' || r === 'peak';
+const starts = () => [...state.meta.cycleStarts].sort();
+function cycleLengths() {
+  const s = starts(), L = [];
+  for (let i = 1; i < s.length; i++) { const l = diff(s[i - 1], s[i]); if (l >= 15 && l <= 60) L.push(l); }
+  return L;
+}
+function avgLen() {
+  const L = cycleLengths().slice(-6);
+  return L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : Number(state.meta.defaultLen) || 28;
+}
+function analyze(start, next) {
+  const len = avgLen();
+  const pos = state.tests.filter(t => t.date >= start && (!next || t.date < next) && isPos(t.result)).map(t => t.date).sort();
+  let ovu, basis;
+  if (pos.length) { ovu = addDays(pos[0], 1); basis = 'surge'; }
+  else { ovu = next ? addDays(next, -14) : addDays(start, len - 14); basis = 'calendar'; }
+  return { start, next, len, ovu, basis, fertStart: addDays(ovu, -5), firstPos: pos[0] || null, nextPred: next || addDays(start, len) };
+}
+function cycleFor(date) {
+  const s = starts(); let idx = -1;
+  for (let i = 0; i < s.length; i++) if (s[i] <= date) idx = i;
+  if (idx < 0) return null;
+  return analyze(s[idx], s[idx + 1] || null);
+}
+function dayInfo(date) {
+  const t = today(); let c = cycleFor(date), projected = false;
+  if (c && !c.next && date > t && date >= c.nextPred) { // future cycles: project forward
+    const len = c.len, k = Math.floor(diff(c.nextPred, date) / len), s = addDays(c.nextPred, k * len);
+    c = { start: s, next: null, len, ovu: addDays(s, len - 14), fertStart: addDays(s, len - 19), basis: 'calendar', nextPred: addDays(s, len) };
+    projected = true;
+  }
+  const d = state.days[date] || {}, tests = testsOn(date);
+  return {
+    c, projected,
+    cd: c ? diff(c.start, date) + 1 : null,
+    isPeriod: !!d.flow && d.flow !== 'none',
+    predPeriod: projected && diff(c.start, date) < 5,
+    fertile: !!c && date >= c.fertStart && date <= c.ovu,
+    isOvu: !!c && date === c.ovu,
+    hasPos: tests.some(x => isPos(x.result)),
+    tests
+  };
+}
+const testsOn = date => state.tests.filter(t => t.date === date).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+/* ===== Small DOM helpers ===== */
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'value' || k === 'checked') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : String(c)); }
+  return e;
+}
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+const urlCache = new Map();
+function photoURL(t) {
+  if (!t.photo) return '';
+  if (!urlCache.has(t.id)) urlCache.set(t.id, URL.createObjectURL(t.photo));
+  return urlCache.get(t.id);
+}
+function chips(options, value, onPick) {
+  const wrap = el('div', { class: 'chips' });
+  for (const [val, label, cls] of options) {
+    const b = el('button', { type: 'button', class: `chip ${cls || ''}${val === value ? ' on' : ''}` }, label);
+    b.onclick = () => { [...wrap.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); onPick(val); };
+    wrap.append(b);
+  }
+  return wrap;
+}
+const kv = (k, v) => el('div', { class: 'kv' }, el('span', {}, k), el('span', {}, v));
+
+/* ===== Photos ===== */
+async function compress(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const max = 1400, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * sc), h = Math.round(img.naturalHeight * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.85));
+  } catch (e) { return file; } finally { URL.revokeObjectURL(url); }
+}
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+function pickPhotos(date, camera) {
+  const inp = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+  if (camera) inp.setAttribute('capture', 'environment'); else inp.multiple = true;
+  inp.onchange = async () => {
+    const files = [...inp.files]; inp.remove();
+    if (!files.length) return;
+    for (const f of files) {
+      const blob = await compress(f);
+      let time = date === today() ? nowHM() : '12:00';
+      if (!camera && f.lastModified) { const lm = new Date(f.lastModified); if (ds(lm) === date) time = `${pad(lm.getHours())}:${pad(lm.getMinutes())}`; }
+      const t = { id: newId(), date, time, result: 'unsure', note: '', photo: blob, created: Date.now() };
+      state.tests.push(t); await saveTest(t);
+    }
+    toast(files.length > 1 ? `${files.length} photos added. Set each result.` : 'Photo added. Set the result below.');
+    refresh(true);
+  };
+  document.body.append(inp); inp.click();
+}
+function photoButtons(date) {
+  return el('div', { class: 'btnrow' },
+    el('button', { class: 'btn', onclick: () => pickPhotos(date, true) }, '📷 Take photo'),
+    el('button', { class: 'btn ghost', onclick: () => pickPhotos(date, false) }, '🖼 From photos'));
+}
+function testCard(t) {
+  const body = el('div', { class: 'test-body' },
+    el('div', { class: 'row' },
+      el('input', { type: 'time', value: t.time || '', onchange: async e => { t.time = e.target.value; await saveTest(t); refresh(false); } }),
+      el('button', { class: 'x', onclick: async () => {
+        if (!confirm('Delete this test photo?')) return;
+        state.tests = state.tests.filter(x => x.id !== t.id); await del('tests', t.id);
+        if (urlCache.has(t.id)) { URL.revokeObjectURL(urlCache.get(t.id)); urlCache.delete(t.id); }
+        refresh(true);
+      } }, 'Delete')),
+    chips(RESULTS, t.result, async v => { t.result = v; await saveTest(t); refresh(false); }),
+    el('input', { type: 'text', class: 'note', placeholder: 'Note (optional)', value: t.note || '', onchange: async e => { t.note = e.target.value; await saveTest(t); } }));
+  return el('div', { class: 'test' }, el('img', { class: 'thumb', src: photoURL(t), alt: 'Test strip', onclick: () => viewPhoto(t) }), body);
+}
+function testList(date) {
+  const list = testsOn(date);
+  if (!list.length) return el('div', { class: 'empty' }, 'No tests logged for this day yet. You can add as many as you like.');
+  return el('div', { class: 'tests' }, list.map(testCard));
+}
+const resultHelp = () => el('div', { class: 'help' }, 'Compare the test line (T) to the control line (C). Negative: T much lighter. Rising: T darker but still lighter than C. Positive: T as dark as C. Peak: T darker than C.');
+function viewPhoto(t) {
+  const v = $('#viewer'); v.innerHTML = '';
+  const c = cycleFor(t.date);
+  v.append(el('img', { src: photoURL(t), alt: 'Test strip' }),
+    el('div', { class: 'cap' }, `${fmt(t.date, { weekday: 'short', month: 'short', day: 'numeric' })} · ${fmtTime(t.time)}${c ? ' · CD ' + (diff(c.start, t.date) + 1) : ''} · ${RLABEL[t.result] || ''}${t.note ? ' — ' + t.note : ''}`),
+    el('div', { class: 'cap small' }, 'Tap anywhere to close'));
+  v.classList.add('open'); v.onclick = () => v.classList.remove('open');
+}
+
+/* ===== Period logic ===== */
+async function setStart(date, on) {
+  const s = new Set(state.meta.cycleStarts); on ? s.add(date) : s.delete(date);
+  state.meta.cycleStarts = [...s].sort(); await saveMeta();
+}
+async function setFlow(date, flow) {
+  await saveDay(date, { flow });
+  if (['light', 'medium', 'heavy'].includes(flow) && !state.meta.cycleStarts.some(s => s <= date && diff(s, date) <= 10)) {
+    await setStart(date, true); toast('Marked as day 1 of a new cycle'); refresh(true);
+  } else refresh(false);
+}
+
+/* ===== Views ===== */
+let tab = 'today', calMonth = today().slice(0, 7), stripIdx = null;
+const TITLES = { today: 'Today', calendar: 'Calendar', strips: 'Strip timeline', more: 'More' };
+function render() {
+  const y = window.scrollY;
+  $('#title').textContent = TITLES[tab];
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const v = $('#view'); v.innerHTML = '';
+  ({ today: renderToday, calendar: renderCalendar, strips: renderStrips, more: renderMore })[tab](v);
+  window.scrollTo(0, y);
+}
+function refresh(rebuildSheet) { render(); if (rebuildSheet && sheetDate) renderSheet(); }
+
+function onboarding(v) {
+  let date = today(), len = state.meta.defaultLen || 28;
+  v.append(el('div', { class: 'card' },
+    el('h3', {}, 'Welcome 👋'),
+    el('p', { class: 'small muted' }, 'Everything you log stays on this phone. To start, enter the first day of your most recent period.'),
+    el('label', { class: 'lab' }, 'First day of last period'),
+    el('input', { type: 'date', value: date, max: today(), onchange: e => date = e.target.value }),
+    el('label', { class: 'lab' }, 'Usual cycle length (days), if you know it'),
+    el('input', { type: 'number', min: 15, max: 60, value: len, onchange: e => len = Number(e.target.value) }),
+    el('div', { class: 'help' }, 'Not sure? Leave 28. The app switches to your real average once you log a couple of cycles.'),
+    el('button', { class: 'btn wide', style: 'margin-top:14px', onclick: async () => {
+      if (!date) return toast('Pick a date');
+      state.meta.defaultLen = Math.min(60, Math.max(15, len || 28));
+      await saveDay(date, { flow: (state.days[date] || {}).flow || 'medium' });
+      await setStart(date, true); render();
+    } }, 'Start tracking')));
+}
+function phaseInfo(c, t, cd) {
+  const d = state.days[t] || {}, periodToday = d.flow && !['none', 'spotting'].includes(d.flow);
+  const toFert = diff(t, c.fertStart), toOvu = diff(t, c.ovu), toNext = diff(t, c.nextPred);
+  let title, sub, cls, tip = null;
+  if (t < c.fertStart) {
+    cls = periodToday ? 'period' : 'pre'; title = periodToday ? 'Period' : 'Before fertile window';
+    sub = `Fertile window expected in ${plural(toFert, 'day')} (${fmt(c.fertStart)})`;
+    if (toFert <= 2) tip = `Start daily LH tests around ${fmt(c.fertStart)}. Afternoon testing tends to catch the surge best.`;
+  } else if (t <= c.ovu) {
+    cls = t === c.ovu ? 'ovu' : 'fertile'; title = t === c.ovu ? 'Estimated ovulation day' : 'Fertile window';
+    sub = toOvu > 0 ? `Estimated ovulation in ${plural(toOvu, 'day')} (${fmt(c.ovu)})` : 'One of the most fertile days of the cycle';
+    tip = c.firstPos ? `Positive LH logged ${fmt(c.firstPos)}. Ovulation usually follows within 24–36 hours.` : 'Test every day now. Once the test line starts darkening, test twice a day (e.g. ~2 pm and ~8 pm).';
+  } else {
+    cls = 'luteal';
+    if (toNext >= 0) { title = 'After ovulation'; sub = `Next period expected ${toNext === 0 ? 'today' : 'in ' + plural(toNext, 'day')} (${fmt(c.nextPred)})`; }
+    else { title = 'Period expected'; sub = `Expected ${plural(-toNext, 'day')} ago. Log it when it starts.`; }
+    if (c.basis === 'calendar' && diff(c.ovu, t) <= 5) tip = 'No positive LH test logged this cycle yet. Ovulation may be later than estimated, so keep testing.';
+  }
+  return { title, sub, cls, tip };
+}
+function renderToday(v) {
+  const t = today();
+  const c = state.meta.cycleStarts.length ? cycleFor(t) : null;
+  if (!c) return onboarding(v);
+  const cd = diff(c.start, t) + 1, info = phaseInfo(c, t, cd);
+  v.append(el('div', { class: 'card hero' },
+    el('div', { class: 'muted small' }, fmt(t, { weekday: 'long', month: 'long', day: 'numeric' })),
+    el('div', { class: 'cd' }, `Cycle day ${cd}`),
+    el('div', { class: 'phase ' + info.cls }, info.title),
+    el('div', { class: 'muted small' }, info.sub)));
+  if (info.tip) v.append(el('div', { class: 'card tip' }, info.tip));
+  const nb = state.meta.lastBackup ? diff(state.meta.lastBackup.slice(0, 10), t) : null;
+  if (state.tests.length >= 3 && (nb === null || nb > 30))
+    v.append(el('div', { class: 'card tip' }, '💾 It has been a while since your last backup. ', el('a', { href: '#', onclick: e => { e.preventDefault(); exportData(); } }, 'Back up now')));
+  v.append(el('div', { class: 'card' }, el('h3', {}, "Today's LH tests"), photoButtons(t), testList(t), testsOn(t).length ? resultHelp() : null));
+  v.append(el('button', { class: 'btn ghost wide', onclick: () => openDay(t) }, 'Log period, mucus, temperature & notes'));
+  const nL = cycleLengths().length;
+  v.append(el('div', { class: 'card' }, el('h3', {}, 'This cycle'),
+    kv('Started', fmt(c.start)),
+    kv('Fertile window (est.)', `${fmt(c.fertStart)} – ${fmt(c.ovu)}`),
+    kv('Ovulation (est.)', `${fmt(c.ovu)} · ${c.basis === 'surge' ? 'from LH test' : 'from cycle length'}`),
+    kv('Next period (est.)', fmt(c.nextPred)),
+    kv('Cycle length used', `${c.len} days${nL ? ` (avg of ${plural(Math.min(nL, 6), 'cycle')})` : ' (default)'}`)));
+}
+function renderCalendar(v) {
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), dim = new Date(y, m, 0).getDate(), t = today();
+  const shift = n => { const d = new Date(y, m - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); };
+  const grid = el('div', { class: 'grid' }, ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(w => el('div', { class: 'wd' }, w)));
+  for (let i = 0; i < first.getDay(); i++) grid.append(el('div'));
+  for (let day = 1; day <= dim; day++) {
+    const date = `${y}-${pad(m)}-${pad(day)}`, info = dayInfo(date);
+    let cls = 'cell';
+    if (info.isPeriod) cls += ' period'; else if (info.isOvu) cls += ' ovu'; else if (info.fertile) cls += ' fertile'; else if (info.predPeriod) cls += ' predPeriod';
+    if (date === t) cls += ' today';
+    grid.append(el('button', { class: cls, onclick: () => openDay(date) }, String(day),
+      info.hasPos ? el('span', { class: 'star' }, '★') : null,
+      info.tests.length ? el('span', { class: 'dot' }) : null));
+  }
+  v.append(el('div', { class: 'card' },
+    el('div', { class: 'calhead' }, el('button', { onclick: () => shift(-1) }, '‹'), fmt(`${calMonth}-01`, { month: 'long', year: 'numeric' }), el('button', { onclick: () => shift(1) }, '›')),
+    grid,
+    el('div', { class: 'legend' },
+      el('span', {}, el('i', { style: 'background:var(--per)' }), 'Period'),
+      el('span', {}, el('i', { style: 'background:var(--per2)' }), 'Expected period'),
+      el('span', {}, el('i', { style: 'background:var(--fer2)' }), 'Fertile window (est.)'),
+      el('span', {}, el('i', { style: 'background:var(--fer)' }), 'Ovulation (est.)'),
+      el('span', {}, '★ Positive LH'), el('span', {}, '• Test logged')),
+    el('div', { class: 'help', style: 'margin-top:8px' }, 'Tap any day to log or review it.')));
+  if (calMonth !== t.slice(0, 7)) v.append(el('button', { class: 'btn ghost wide', onclick: () => { calMonth = t.slice(0, 7); render(); } }, 'Back to this month'));
+}
+function renderStrips(v) {
+  const s = starts();
+  if (!s.length) return v.append(el('div', { class: 'card empty' }, 'Log a period start on the Today tab first.'));
+  if (stripIdx === null || stripIdx >= s.length) stripIdx = s.length - 1;
+  const c = analyze(s[stripIdx], s[stripIdx + 1] || null);
+  const list = state.tests.filter(x => x.date >= c.start && (!c.next || x.date < c.next))
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const go = n => { stripIdx = Math.min(s.length - 1, Math.max(0, stripIdx + n)); render(); };
+  const card = el('div', { class: 'card' },
+    el('div', { class: 'calhead' },
+      el('button', { onclick: () => go(-1), disabled: stripIdx === 0 }, '‹'),
+      el('div', { style: 'text-align:center' }, `Cycle from ${fmt(c.start)}`, el('div', { class: 'small muted', style: 'font-weight:400' }, `${plural(list.length, 'test')}${c.next ? ` · ${diff(c.start, c.next)} days long` : ' · current'}`)),
+      el('button', { onclick: () => go(1), disabled: stripIdx === s.length - 1 }, '›')));
+  if (!list.length) card.append(el('div', { class: 'empty', style: 'margin-top:10px' }, 'No strip photos in this cycle yet.'));
+  else card.append(el('div', { style: 'margin-top:8px' }, list.map(x => el('div', { class: 'strip', onclick: () => viewPhoto(x) },
+    el('div', { class: 'lbl' }, el('b', {}, `CD ${diff(c.start, x.date) + 1}`), fmt(x.date), el('br'), fmtTime(x.time)),
+    el('img', { src: photoURL(x), alt: 'Test strip' }),
+    el('span', { class: `badge b-${x.result}` }, RLABEL[x.result] || '?')))));
+  v.append(card);
+  if (list.length) v.append(el('div', { class: 'help', style: 'padding:0 4px' }, 'Tip: photograph strips the same way each time (same spot, same lighting, strip laid flat) so lines are easy to compare down the column.'));
+}
+function renderMore(v) {
+  v.append(el('div', { class: 'card learn' }, el('h3', {}, 'What the research says'),
+    el('ul', {},
+      el('li', {}, 'The fertile window is about 6 days: the 5 days before ovulation plus ovulation day. In a large NIH study, pregnancies came only from intercourse in that window (Wilcox et al., New England Journal of Medicine, 1995).'),
+      el('li', {}, 'Chance of conception per cycle ranges from about 10% five days before ovulation to about 33% on ovulation day. Charts showing "80% most fertile" overstate it.'),
+      el('li', {}, 'The day you ovulate varies a lot. Only about 30% of women have their whole fertile window between cycle days 10 and 17 (Wilcox et al., BMJ, 2000). That is why this app uses your own cycles and LH strips, not a fixed day-14 calendar.'),
+      el('li', {}, 'A positive LH test means the test line is as dark as or darker than the control line. Ovulation usually follows 24–36 hours after the surge begins.'),
+      el('li', {}, 'Testing in the afternoon and twice a day near the surge makes it easier to catch. Follow your test kit’s instructions and avoid drinking a lot right before testing.'),
+      el('li', {}, 'LH strips predict ovulation; they do not confirm it happened. Conditions such as PCOS can cause confusing results. This app is not for birth control.'),
+      el('li', {}, 'Talk with a doctor if you have been trying for 12 months (6 months if 35 or older), or sooner if cycles are very irregular.'))));
+
+  const lens = cycleLengths();
+  const startList = el('div', {}, starts().slice().reverse().map(s => el('div', { class: 'kv' }, el('span', {}, fmt(s, { month: 'short', day: 'numeric', year: 'numeric' })),
+    el('button', { class: 'x', onclick: async () => { if (confirm('Remove this period start date?')) { await setStart(s, false); render(); } } }, 'Remove'))));
+  let addDate = today();
+  v.append(el('div', { class: 'card' }, el('h3', {}, 'Period start dates'),
+    el('div', { class: 'help' }, lens.length ? `Recent cycle lengths: ${lens.slice(-6).join(', ')} days · average ${avgLen()}` : 'Cycle lengths will appear after two period starts are logged.'),
+    startList.childNodes.length ? startList : el('div', { class: 'empty' }, 'None yet.'),
+    el('div', { class: 'row', style: 'margin-top:8px' },
+      el('input', { type: 'date', value: addDate, max: today(), onchange: e => addDate = e.target.value }),
+      el('button', { class: 'btn ghost', onclick: async () => { if (addDate) { await setStart(addDate, true); await saveDay(addDate, { flow: (state.days[addDate] || {}).flow || 'medium' }); render(); } } }, 'Add past period')),
+    el('label', { class: 'lab' }, 'Default cycle length (used until 2+ cycles are logged)'),
+    el('input', { type: 'number', min: 15, max: 60, value: state.meta.defaultLen, onchange: async e => { state.meta.defaultLen = Math.min(60, Math.max(15, Number(e.target.value) || 28)); await saveMeta(); render(); } })));
+
+  const persistLine = el('div', { class: 'help' }, '');
+  if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => persistLine.textContent = p ? 'Storage is marked persistent on this phone.' : 'Tip: add this app to your Home Screen so the phone keeps its storage.');
+  v.append(el('div', { class: 'card' }, el('h3', {}, 'Your data'),
+    el('p', { class: 'small muted' }, 'Everything is stored only on this phone, inside this app. Nothing is uploaded anywhere. If you delete the app or clear browser data, your log is erased, so save a backup now and then.'),
+    kv('Tests logged', String(state.tests.length)),
+    kv('Last backup', state.meta.lastBackup ? fmt(state.meta.lastBackup.slice(0, 10), { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never'),
+    persistLine,
+    el('button', { class: 'btn wide', onclick: exportData }, '💾 Save backup file'),
+    el('button', { class: 'btn ghost wide', onclick: importData }, 'Restore from backup file'),
+    el('button', { class: 'btn danger wide', onclick: wipe }, 'Delete all data')));
+
+  v.append(el('div', { class: 'card learn' }, el('h3', {}, 'Put it on your Home Screen'),
+    el('ul', {},
+      el('li', {}, 'iPhone: open this page in Safari, tap Share (□↑), then "Add to Home Screen".'),
+      el('li', {}, 'Android: open in Chrome, tap ⋮, then "Add to Home screen" or "Install app".'),
+      el('li', {}, 'After that, open it from the icon. It works offline.'))));
+}
+
+/* ===== Day sheet ===== */
+let sheetDate = null;
+function openDay(date) { sheetDate = date; renderSheet(); $('#sheet').classList.add('open'); $('#sheetBody').scrollTop = 0; }
+$('#sheetClose').onclick = () => { $('#sheet').classList.remove('open'); sheetDate = null; render(); };
+function renderSheet() {
+  const date = sheetDate, b = $('#sheetBody'), sc = b.scrollTop;
+  const d = state.days[date] || {}, info = dayInfo(date), isStart = state.meta.cycleStarts.includes(date);
+  $('#sheetTitle').textContent = fmt(date, { weekday: 'short', month: 'short', day: 'numeric' }) + (info.cd && !info.projected ? ` · CD ${info.cd}` : '');
+  b.innerHTML = '';
+  const future = date > today();
+  b.append(el('div', { class: 'card' }, el('h3', {}, 'LH test strips'),
+    future ? el('div', { class: 'empty' }, 'This day is in the future.') : [photoButtons(date), testList(date), resultHelp()]));
+  if (future) { b.scrollTop = sc; return; }
+  b.append(el('div', { class: 'card' }, el('h3', {}, 'Period'),
+    el('label', { class: 'toggle' }, 'Period started this day (cycle day 1)',
+      el('input', { type: 'checkbox', checked: isStart, onchange: async e => {
+        await setStart(date, e.target.checked);
+        if (e.target.checked && (!d.flow || d.flow === 'none')) await saveDay(date, { flow: 'medium' });
+        refresh(true);
+      } })),
+    el('label', { class: 'lab' }, 'Flow'),
+    chips([['none', 'None'], ['spotting', 'Spotting'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']], d.flow || 'none', v => setFlow(date, v))));
+  b.append(el('div', { class: 'card' }, el('h3', {}, 'Other signs (optional)'),
+    el('label', { class: 'lab' }, 'Cervical mucus'),
+    chips([['none', 'Not checked'], ['dry', 'Dry'], ['sticky', 'Sticky'], ['creamy', 'Creamy'], ['watery', 'Watery'], ['eggwhite', 'Egg-white / stretchy']], d.mucus || 'none', v => saveDay(date, { mucus: v })),
+    el('div', { class: 'help' }, 'Clear, stretchy "egg-white" mucus usually shows up in the most fertile days.'),
+    el('label', { class: 'lab' }, 'Basal body temperature (°F, on waking)'),
+    el('input', { type: 'number', step: '0.01', inputmode: 'decimal', placeholder: 'e.g. 97.4', value: d.bbt || '', onchange: e => saveDay(date, { bbt: e.target.value }) }),
+    el('label', { class: 'toggle' }, 'Intercourse', el('input', { type: 'checkbox', checked: !!d.sex, onchange: e => saveDay(date, { sex: e.target.checked }) })),
+    el('label', { class: 'lab' }, 'Notes'),
+    el('textarea', { placeholder: 'Symptoms, mood, anything else', value: d.note || '', onchange: e => saveDay(date, { note: e.target.value }) })));
+  b.scrollTop = sc;
+}
+
+/* ===== Backup / restore ===== */
+const blobToDataURL = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+function dataURLtoBlob(u) {
+  const [head, b64] = u.split(','); const mime = (head.match(/data:(.*?);/) || [])[1] || 'image/jpeg';
+  const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+async function exportData() {
+  toast('Preparing backup…');
+  const tests = [];
+  for (const t of state.tests) tests.push(Object.assign({}, t, { photo: t.photo ? await blobToDataURL(t.photo) : null }));
+  const data = { app: 'cycle-log', version: 1, exported: new Date().toISOString(), meta: state.meta, days: Object.values(state.days), tests };
+  const name = `cycle-backup-${today()}.json`;
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  let done = false;
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); done = true; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  if (!done) {
+    const a = el('a', { href: URL.createObjectURL(blob), download: name, style: 'display:none' });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  state.meta.lastBackup = new Date().toISOString(); await saveMeta(); render();
+  toast('Backup saved. Keep it somewhere safe and private.');
+}
+function importData() {
+  const inp = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.remove(); if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.app !== 'cycle-log') throw new Error('Not a Cycle Log backup');
+      for (const d of data.days || []) { state.days[d.date] = d; await put('days', d); }
+      for (const t of data.tests || []) {
+        const rec = Object.assign({}, t, { photo: t.photo ? dataURLtoBlob(t.photo) : null });
+        state.tests = state.tests.filter(x => x.id !== rec.id); state.tests.push(rec); await saveTest(rec);
+      }
+      state.meta.cycleStarts = [...new Set([...state.meta.cycleStarts, ...((data.meta || {}).cycleStarts || [])])].sort();
+      if (data.meta && data.meta.defaultLen) state.meta.defaultLen = data.meta.defaultLen;
+      await saveMeta(); render(); toast('Backup restored');
+    } catch (e) { toast('Could not read that file: ' + e.message); }
+  };
+  document.body.append(inp); inp.click();
+}
+async function wipe() {
+  if (!confirm('Delete ALL cycle data and photos from this phone? This cannot be undone.')) return;
+  if (!confirm('Are you sure? Consider saving a backup first.')) return;
+  await clearStore('tests'); await clearStore('days'); await clearStore('meta');
+  urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache.clear();
+  state.tests = []; state.days = {}; state.meta = { key: 'settings', cycleStarts: [], defaultLen: 28, lastBackup: null };
+  tab = 'today'; render(); toast('All data deleted');
+}
+
+/* ===== Start ===== */
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; window.scrollTo(0, 0); render(); });
+(async () => {
+  try { db = await openDB(); await loadAll(); }
+  catch (e) { $('#view').append(el('div', { class: 'card' }, 'This browser blocked local storage (private browsing?). Open the app in normal Safari or Chrome.')); return; }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  render();
+  let last = today(); // roll over at midnight if left open
+  setInterval(() => { if (today() !== last) { last = today(); render(); } }, 60000);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
