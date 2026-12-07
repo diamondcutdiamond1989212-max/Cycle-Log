@@ -165,6 +165,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
    Ovulation estimate: day after first positive LH test if logged (ovulation ~24–36 h after surge onset),
    otherwise ~14 days before the next expected period, using HER average cycle length. */
 const RESULTS = [['neg', 'Negative', 'r-neg'], ['rising', 'Rising', 'r-rising'], ['pos', 'Positive', 'r-pos'], ['peak', 'Peak', 'r-peak'], ['unsure', 'Unsure', 'r-unsure']];
+const BASIS = { surge: 'from this cycle\'s LH test', history: 'from your past LH tests', delayed: 'moved later: tests still negative', calendar: 'from cycle length' };
 const RLABEL = Object.fromEntries(RESULTS.map(r => [r[0], r[1]]));
 const isPos = r => r === 'pos' || r === 'peak';
 const starts = () => [...state.meta.cycleStarts].sort();
@@ -177,13 +178,44 @@ function avgLen() {
   const L = cycleLengths().slice(-6);
   return L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : Number(state.meta.defaultLen) || 28;
 }
-function analyze(start, next) {
-  const len = avgLen();
-  const pos = state.tests.filter(t => t.date >= start && (!next || t.date < next) && isPos(t.result)).map(t => t.date).sort();
+const testsIn = (start, next) => state.tests.filter(t => t.date >= start && (!next || t.date < next));
+const firstPosIn = (start, next) => testsIn(start, next).filter(t => isPos(t.result)).map(t => t.date).sort()[0] || null;
+/* Her own history from past cycles that had a positive LH test:
+   - ovuOffset: days from period start to ovulation (ovulation = day after first positive)
+   - luteal: days from ovulation to the next period (normal 10–17; Cleveland Clinic) */
+function personalStats(excludeStart) {
+  const s = starts(), offs = [], luts = [], lutCycles = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === excludeStart) continue;
+    const fp = firstPosIn(s[i], s[i + 1] || null); if (!fp) continue;
+    const ovu = addDays(fp, 1), off = diff(s[i], ovu);
+    if (off >= 7 && off <= 45) offs.push(off);
+    if (s[i + 1]) { const l = diff(ovu, s[i + 1]); if (l >= 5 && l <= 20) { luts.push(l); lutCycles.push({ start: s[i], ovu, luteal: l }); } }
+  }
+  const avg = a => a.length ? Math.round(a.slice(-6).reduce((x, y) => x + y, 0) / a.slice(-6).length) : null;
+  return { ovuOffset: avg(offs), luteal: avg(luts), lutCycles };
+}
+function predict(start, len, ps) {
+  const luteal = ps.luteal ? Math.min(17, Math.max(7, ps.luteal)) : 14;
   let ovu, basis;
-  if (pos.length) { ovu = addDays(pos[0], 1); basis = 'surge'; }
-  else { ovu = next ? addDays(next, -14) : addDays(start, len - 14); basis = 'calendar'; }
-  return { start, next, len, ovu, basis, fertStart: addDays(ovu, -5), firstPos: pos[0] || null, nextPred: next || addDays(start, len) };
+  if (ps.ovuOffset) { ovu = addDays(start, ps.ovuOffset); basis = 'history'; }
+  else { ovu = addDays(start, len - luteal); basis = 'calendar'; }
+  if (diff(start, ovu) < 7) ovu = addDays(start, 7); // earliest ovulation seen in research: cycle day 8 (Wilcox, BMJ 2000)
+  return { ovu, basis, luteal };
+}
+function analyze(start, next) {
+  const len = avgLen(), ps = personalStats(start), fp = firstPosIn(start, next);
+  let ovu, basis, luteal = ps.luteal ? Math.min(17, Math.max(7, ps.luteal)) : 14;
+  if (fp) { ovu = addDays(fp, 1); basis = 'surge'; }
+  else if (next) { ovu = addDays(next, -luteal); basis = 'calendar'; }
+  else {
+    ({ ovu, basis, luteal } = predict(start, len, ps));
+    // Negative tests on/after the predicted day mean ovulation hasn't happened yet: push the estimate back.
+    const lastNeg = testsIn(start, null).filter(t => t.result === 'neg' || t.result === 'rising').map(t => t.date).sort().pop();
+    if (lastNeg && lastNeg >= ovu) { ovu = addDays(lastNeg, 1); basis = 'delayed'; }
+  }
+  const nextPred = next || (basis === 'calendar' ? addDays(start, len) : addDays(ovu, luteal));
+  return { start, next, len, luteal, ovu, basis, fertStart: addDays(ovu, -5), firstPos: fp, nextPred, ps };
 }
 function cycleFor(date) {
   const s = starts(); let idx = -1;
@@ -194,8 +226,13 @@ function cycleFor(date) {
 function dayInfo(date) {
   const t = today(); let c = cycleFor(date), projected = false;
   if (c && !c.next && date > t && date >= c.nextPred) { // future cycles: project forward
-    const len = c.len, k = Math.floor(diff(c.nextPred, date) / len), s = addDays(c.nextPred, k * len);
-    c = { start: s, next: null, len, ovu: addDays(s, len - 14), fertStart: addDays(s, len - 19), basis: 'calendar', nextPred: addDays(s, len) };
+    const ps = personalStats(null); let s = c.nextPred, p, guard = 0;
+    while (guard++ < 24) {
+      p = predict(s, c.len, ps);
+      const np = p.basis === 'calendar' ? addDays(s, c.len) : addDays(p.ovu, p.luteal);
+      if (date < np) { c = { start: s, next: null, len: c.len, ovu: p.ovu, fertStart: addDays(p.ovu, -5), basis: p.basis, nextPred: np }; break; }
+      s = np;
+    }
     projected = true;
   }
   const d = state.days[date] || {}, tests = testsOn(date);
@@ -368,7 +405,7 @@ function phaseInfo(c, t, cd) {
     cls = 'luteal';
     if (toNext >= 0) { title = 'After ovulation'; sub = `Next period expected ${toNext === 0 ? 'today' : 'in ' + plural(toNext, 'day')} (${fmt(c.nextPred)})`; }
     else { title = 'Period expected'; sub = `Expected ${plural(-toNext, 'day')} ago. Log it when it starts.`; }
-    if (c.basis === 'calendar' && diff(c.ovu, t) <= 5) tip = 'No positive LH test logged this cycle yet. Ovulation may be later than estimated, so keep testing.';
+    if (c.basis !== 'surge' && diff(c.ovu, t) <= 5) tip = 'No positive LH test logged this cycle yet. Ovulation may be later than estimated, so keep testing.';
   }
   return { title, sub, cls, tip };
 }
@@ -392,9 +429,12 @@ function renderToday(v) {
   v.append(el('div', { class: 'card' }, el('h3', {}, 'This cycle'),
     kv('Started', fmt(c.start)),
     kv('Fertile window (est.)', `${fmt(c.fertStart)} – ${fmt(c.ovu)}`),
-    kv('Ovulation (est.)', `${fmt(c.ovu)} · ${c.basis === 'surge' ? 'from LH test' : 'from cycle length'}`),
+    kv('Ovulation (est.)', `${fmt(c.ovu)} · ${BASIS[c.basis]}`),
     kv('Next period (est.)', fmt(c.nextPred)),
-    kv('Cycle length used', `${c.len} days${nL ? ` (avg of ${plural(Math.min(nL, 6), 'cycle')})` : ' (default)'}`)));
+    kv('Cycle length used', `${c.len} days${nL ? ` (avg of ${plural(Math.min(nL, 6), 'cycle')})` : ' (default)'}`),
+    kv('Ovulation → period', c.ps.luteal ? `${c.ps.luteal} days (your average)` : '14 days (default)')));
+  const shortL = c.ps.lutCycles.filter(x => x.luteal < 10).slice(-1)[0];
+  if (shortL) v.append(el('div', { class: 'card tip' }, `Heads-up: in the cycle that started ${fmt(shortL.start)}, your period came about ${shortL.luteal} days after estimated ovulation. Cleveland Clinic considers under 10 days a short luteal phase. One cycle isn't a pattern, and this estimate depends on catching the LH surge, but if it keeps happening it's worth mentioning to your doctor.`));
 }
 function renderCalendar(v) {
   const [y, m] = calMonth.split('-').map(Number);
@@ -450,6 +490,7 @@ function renderMore(v) {
       el('li', {}, 'The fertile window is about 6 days: the 5 days before ovulation plus ovulation day. In a large NIH study, pregnancies came only from intercourse in that window (Wilcox et al., New England Journal of Medicine, 1995).'),
       el('li', {}, 'Chance of conception per cycle ranges from about 10% five days before ovulation to about 33% on ovulation day. Charts showing "80% most fertile" overstate it.'),
       el('li', {}, 'The day you ovulate varies a lot. Only about 30% of women have their whole fertile window between cycle days 10 and 17 (Wilcox et al., BMJ, 2000). That is why this app uses your own cycles and LH strips, not a fixed day-14 calendar.'),
+      el('li', {}, 'The second half of the cycle (ovulation to period) is not always 14 days. A large study of 600,000+ cycles found it averaged about 12.4 days, ranging about 7–17 (Bull et al., npj Digital Medicine, 2019). Cleveland Clinic considers 10–17 days normal. So once you have logged a positive LH test, the app predicts from your own ovulation day instead of counting back 14 days.'),
       el('li', {}, 'A positive LH test means the test line is as dark as or darker than the control line. Ovulation usually follows 24–36 hours after the surge begins.'),
       el('li', {}, 'Testing in the afternoon and twice a day near the surge makes it easier to catch. Follow your test kit’s instructions and avoid drinking a lot right before testing.'),
       el('li', {}, 'LH strips predict ovulation; they do not confirm it happened. Conditions such as PCOS can cause confusing results. This app is not for birth control.'),
